@@ -29,10 +29,10 @@ public class CommandLineParser {
      */
     public CommandLineArgs parse(String[] args) throws IllegalArgumentException {
         Options options = buildOptions();
-        CommandLineParser parser = new DefaultParser();
+        org.apache.commons.cli.CommandLineParser cliParser = new DefaultParser();
 
         try {
-            CommandLine cmd = parser.parse(options, args);
+            CommandLine cmd = cliParser.parse(options, args);
 
             // Check for help
             if (cmd.hasOption(HELP_OPTION)) {

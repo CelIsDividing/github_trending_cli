@@ -9,6 +9,7 @@ import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.io.entity.EntityUtils;
 
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -22,7 +23,6 @@ import java.util.List;
  */
 public class GitHubApiClientImpl implements GitHubApiClient {
     private static final String GITHUB_API_BASE_URL = "https://api.github.com/search/repositories";
-    private static final int TIMEOUT_SECONDS = 30;
     private static final Gson gson = new Gson();
 
     @Override
@@ -84,9 +84,18 @@ public class GitHubApiClientImpl implements GitHubApiClient {
             sinceDate.getMonthValue(),
             sinceDate.getDayOfMonth());
 
-        // Search for repositories created after specified date, sorted by stars
-        return String.format("q=created:>%s&sort=stars&order=desc&per_page=%d",
-            dateStr, Math.min(limit, 100));
+        // Search query: repositories created after specified date, sorted by stars
+        String searchQuery = String.format("created:>%s", dateStr);
+        
+        try {
+            return String.format("q=%s&sort=stars&order=desc&per_page=%d",
+                URLEncoder.encode(searchQuery, StandardCharsets.UTF_8),
+                Math.min(limit, 100));
+        } catch (Exception e) {
+            // Fallback without encoding (should not happen)
+            return String.format("q=%s&sort=stars&order=desc&per_page=%d",
+                searchQuery, Math.min(limit, 100));
+        }
     }
 
     /**
@@ -105,25 +114,32 @@ public class GitHubApiClientImpl implements GitHubApiClient {
             httpGet.setHeader("Accept", "application/vnd.github.v3+json");
 
             return httpClient.execute(httpGet, response -> {
-                int statusCode = response.getCode();
+                try {
+                    int statusCode = response.getCode();
 
-                if (statusCode == 200) {
-                    HttpEntity entity = response.getEntity();
-                    if (entity != null) {
-                        return EntityUtils.toString(entity, StandardCharsets.UTF_8);
+                    if (statusCode == 200) {
+                        HttpEntity entity = response.getEntity();
+                        if (entity != null) {
+                            return EntityUtils.toString(entity, StandardCharsets.UTF_8);
+                        }
+                        throw new GitHubApiException("Empty response from GitHub API");
+                    } else if (statusCode == 403) {
+                        throw new GitHubApiException("Rate limit exceeded. Please try again later.");
+                    } else if (statusCode == 422) {
+                        throw new GitHubApiException("Invalid search query. Please check your parameters.");
+                    } else {
+                        throw new GitHubApiException("GitHub API error: HTTP " + statusCode);
                     }
-                    throw new GitHubApiException("Empty response from GitHub API");
-                } else if (statusCode == 403) {
-                    throw new GitHubApiException("Rate limit exceeded. Please try again later.");
-                } else if (statusCode == 422) {
-                    throw new GitHubApiException("Invalid search query. Please check your parameters.");
-                } else {
-                    throw new GitHubApiException("GitHub API error: HTTP " + statusCode);
+                } catch (GitHubApiException e) {
+                    throw new RuntimeException(e);
                 }
             });
 
-        } catch (GitHubApiException e) {
-            throw e;
+        } catch (RuntimeException e) {
+            if (e.getCause() instanceof GitHubApiException) {
+                throw (GitHubApiException) e.getCause();
+            }
+            throw new GitHubApiException("Network error: " + e.getMessage(), e);
         } catch (Exception e) {
             throw new GitHubApiException("Network error: " + e.getMessage(), e);
         }

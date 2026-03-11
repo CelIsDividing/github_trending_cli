@@ -10,19 +10,31 @@ public class Repository {
     private String name;
     private String url;
     private String description;
-    private int stars;
+    private int stargazers_count;
     private String language;
-    private String owner;
+    private Owner owner;
+
+    public static class Owner {
+        private String login;
+
+        public String getLogin() {
+            return login;
+        }
+
+        public void setLogin(String login) {
+            this.login = login;
+        }
+    }
 
     public Repository() {
     }
 
     public Repository(String name, String url, String description,
-                     int stars, String language, String owner) {
+                     int stargazers_count, String language, Owner owner) {
         this.name = name;
         this.url = url;
         this.description = description;
-        this.stars = stars;
+        this.stargazers_count = stargazers_count;
         this.language = language;
         this.owner = owner;
     }
@@ -52,11 +64,11 @@ public class Repository {
     }
 
     public int getStars() {
-        return stars;
+        return stargazers_count;
     }
 
-    public void setStars(int stars) {
-        this.stars = stars;
+    public void setStars(int stargazers_count) {
+        this.stargazers_count = stargazers_count;
     }
 
     public String getLanguage() {
@@ -67,11 +79,11 @@ public class Repository {
         this.language = language;
     }
 
-    public String getOwner() {
+    public Owner getOwner() {
         return owner;
     }
 
-    public void setOwner(String owner) {
+    public void setOwner(Owner owner) {
         this.owner = owner;
     }
 
@@ -81,9 +93,9 @@ public class Repository {
                 "name='" + name + '\'' +
                 ", url='" + url + '\'' +
                 ", description='" + description + '\'' +
-                ", stars=" + stars +
+                ", stars=" + stargazers_count +
                 ", language='" + language + '\'' +
-                ", owner='" + owner + '\'' +
+                ", owner='" + (owner != null ? owner.getLogin() : null) + '\'' +
                 '}';
     }
 }

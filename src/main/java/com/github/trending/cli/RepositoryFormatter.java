@@ -48,7 +48,8 @@ public class RepositoryFormatter {
     }
 
     private void printRepositoryRow(int number, Repository repo) {
-        String repo_name = repo.getOwner() + "/" + repo.getName();
+        String ownerName = repo.getOwner() != null ? repo.getOwner().getLogin() : "Unknown";
+        String repo_name = ownerName + "/" + repo.getName();
         String description = truncateDescription(repo.getDescription());
         String language = repo.getLanguage() != null ? repo.getLanguage() : "N/A";
         String stars = String.format("%,d", repo.getStars());
